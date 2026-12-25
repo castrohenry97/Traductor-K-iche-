@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Traductor K’iche’</title>
+<meta name="claude:search" content="Diccionario y traductor de español a k’iche’ y de k’iche’ a español. Se escribe una palabra y se ven sus equivalentes, las partes que la forman, ejemplos y palabras que solo cambian en una glotal. Estilo Material 3 en azul, con navegación en píldora, abecedario y palabras guardadas.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Diccionario español – k’iche’ con partes de la palabra, ejemplos y uso sin conexión.">
+<meta name="theme-color" content="#f8fafd">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="iconos/icono-192.png" type="image/png">
+<link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
+<link rel="preload" href="fuentes/google-sans-flex.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+/* Tema antes de pintar: automático, claro u oscuro */
+var ponerTema = function () {
+  var t = 'auto', r = document.documentElement;
+  try { t = JSON.parse(localStorage.getItem('kiche.tema')) || 'auto'; } catch (e) {}
+  if (t === 'auto') t = r.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  r.classList.toggle('dk', t === 'dark');
+  document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#1d1e21' : '#f8fafd';
+};
+ponerTema();
+</script>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="cb" id="menu" aria-label="Menú"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <h1>Traductor K’iche’</h1>
+  <button class="cb" id="instalar" aria-label="Instalar la app" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></button>
+</header>
+
+<div class="cuerpo">
+  <section id="buscador" aria-label="Buscador">
+    <div class="campo">
+      <textarea id="texto" rows="1" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Palabra o frase"></textarea>
+      <button id="borrar" class="redondo" aria-label="Borrar" hidden><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      <div id="teclas" aria-label="Letras con glotal" hidden></div>
+    </div>
+    <div class="idiomas">
+      <span id="origen">Español</span>
+      <button id="cambiar" aria-label="Cambiar la dirección de traducción"><svg viewBox="0 0 24 24"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4 4-4-4 4-4"/></svg></button>
+      <span id="destino">K’iche’</span>
+    </div>
+  </section>
+  <main id="vista"><p class="lead">Cargando el diccionario…</p></main>
+</div>
+
+<nav class="bnav" aria-label="Secciones">
+  <a href="#buscar" aria-label="Traducir"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>Traducir</span></a>
+  <a href="#abecedario" aria-label="Abecedario"><svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5V19"/></svg><span>Abecedario</span></a>
+  <a href="#guardadas" aria-label="Guardadas"><svg viewBox="0 0 24 24"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/></svg><span>Guardadas</span></a>
+</nav>
+
+<dialog id="hoja" class="hoja" aria-labelledby="hojaTitulo">
+  <div class="grab"></div>
+  <div class="hojacab"><h2 id="hojaTitulo"></h2><button class="redondo" id="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+  <div id="hojaCuerpo"></div>
+</dialog>
+<div id="aviso" class="toast" role="status" hidden></div>
+<noscript>Esta app necesita JavaScript.</noscript>
+<script src="buscador.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

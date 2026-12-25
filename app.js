@@ -1,0 +1,239 @@
+'use strict';
+{
+const $ = id => document.getElementById(id);
+const vista = $('vista'), texto = $('texto'), hoja = $('hoja');
+
+/* Crea un elemento; el texto siempre entra como texto, nunca como HTML */
+function el(etq, props = {}, ...hijos) {
+  const n = document.createElement(etq);
+  for (const [k, v] of Object.entries(props)) {
+    if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (v != null) n.setAttribute(k === 'cls' ? 'class' : k, v);
+  }
+  n.append(...hijos.flat(Infinity).filter(h => h != null && h !== false && h !== ''));
+  return n;
+}
+const TRAZOS = {
+  copiar: 'M9 9h10v11H9zM15 9V4H5v11h4', guardar: 'M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z',
+  reloj: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 8v4.5l3 2', ir: 'm9 6 6 6-6 6', lista: 'M5 12.5l4.5 4.5L19 7.5', buscar: 'M11 4.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM16 16l4.5 4.5'
+};
+function icono(n, cls) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); if (cls) s.setAttribute('class', cls);
+  p.setAttribute('d', TRAZOS[n]); s.append(p); return s;
+}
+/* Pinta las glotales: b’ ch’ k’ q’ t’ tz’ y el cierre glotal solo */
+const ki = s => s.split(/((?:tz|ch|[bkqt])?’)/i).filter(Boolean).map(p => p.endsWith('’') ? el('span', { cls: 'g' }, p) : p);
+const may = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+/* Memoria del teléfono */
+const leer = (k, d) => { try { return JSON.parse(localStorage.getItem('kiche.' + k)) ?? d; } catch { return d; } };
+const guardar = (k, v) => { try { localStorage.setItem('kiche.' + k, JSON.stringify(v)); } catch {} };
+let guardadas = leer('guardadas', []), recientes = leer('recientes', []);
+let dir = leer('direccion', 'es') === 'ki' ? 'ki' : 'es';
+const letra = { es: 'a', ki: 'a' };
+let listo = false, total = 0, espera, esperaReciente, invitacion;
+
+/* ── Piezas ── */
+const tit = t => el('h2', { cls: 'h3' }, t);
+const grupo = filas => el('div', { cls: 'grupo' }, filas);
+function fila(d, d1 = dir) {
+  return el('button', { cls: 'fila', onclick: () => abrirFicha(d) }, el('div', {},
+    el('b', {}, d1 === 'es' ? ki(may(d.k)) : may(d.e)), el('small', {}, d1 === 'es' ? may(d.e) : ki(may(d.k)))), icono('ir', 'chev'));
+}
+const filaFrase = x => el('div', { cls: 'fila frase' }, el('div', {}, el('b', {}, ki(x.k)), el('small', {}, may(x.e))));
+const plegable = (t, abierto, ...h) => { const d = el('details', {}, el('summary', {}, t), h); d.open = abierto; return d; };
+
+function acciones(d) {
+  const b = el('button', { 'aria-pressed': 'false' });
+  const pinta = () => { const s = guardadas.includes(d.id); b.replaceChildren(icono('guardar'), s ? 'Guardada' : 'Guardar'); b.setAttribute('aria-pressed', String(s)); };
+  b.addEventListener('click', () => {
+    guardadas = guardadas.includes(d.id) ? guardadas.filter(i => i !== d.id) : [d.id, ...guardadas];
+    guardar('guardadas', guardadas); pinta();
+    if (seccion() === 'guardadas') pintar();
+  });
+  pinta();
+  return el('div', { cls: 'acciones' }, el('button', { onclick: () => copiar(d.k) }, icono('copiar'), 'Copiar'), b);
+}
+function heroe(d, d1 = dir) {
+  const a = d1 === 'es' ? may(d.k) : may(d.e);
+  return el('section', { cls: 'heroe' }, el('div', { cls: 'pal' + (a.length > 22 ? ' larga' : '') }, d1 === 'es' ? ki(a) : a),
+    el('div', { cls: 'sig' }, d1 === 'es' ? may(d.e) : may(d.k)), acciones(d));
+}
+/* Todo lo que se sabe de una palabra */
+function detalle(d) {
+  const partes = (d.m || []).filter(m => d.m.length > 1 || Buscador.flex(m[0]) !== Buscador.flex(d.k));
+  const conf = Buscador.confusiones(d).slice(0, 4);
+  return [
+    d.r && el('p', { cls: 'risk' }, 'Dato por revisar. ' + d.r),
+    partes.length && plegable('Cómo se forma', true, el('dl', { cls: 'partes', style: 'margin:0' }, partes.map(m =>
+      el('div', {}, el('dt', {}, ki(m[0])), el('dd', {}, may(m[2]), m[1] && el('small', {}, may(m[1]))))))),
+    d.x && plegable(d.x.length > 1 ? 'Ejemplos' : 'Ejemplo', true, grupo(d.x.map(x => filaFrase({ k: x[0], e: x[1] })))),
+    conf.length && plegable('No confundir con', true, grupo(conf.map(c => fila(c, 'es')))),
+    d.n && plegable('Explicación', false, el('p', {}, d.n)),
+    el('div', { cls: 'chips' }, d.c && el('span', {}, d.c), el('span', {}, d.f ? 'Fuente: ' + d.f : 'Sin fuente registrada'))
+  ].filter(Boolean);
+}
+function abrirHoja(titulo, ...h) {
+  $('hojaTitulo').textContent = titulo; $('hojaCuerpo').replaceChildren(...h);
+  if (!hoja.open) hoja.showModal();
+  hoja.scrollTop = 0;
+}
+const abrirFicha = d => abrirHoja('Detalle', heroe(d, 'es'), ...detalle(d));
+$('cerrar').addEventListener('click', () => hoja.close());
+hoja.addEventListener('click', e => { if (e.target === hoja) hoja.close(); });
+
+async function copiar(t) {
+  try { await navigator.clipboard.writeText(t); avisar('Copiado: ' + t); } catch { avisar('No se pudo copiar'); }
+}
+let relojAviso;
+function avisar(t, boton, accion) {
+  clearTimeout(relojAviso);
+  $('aviso').replaceChildren(el('span', {}, t), boton ? el('button', { onclick: accion }, boton) : '');
+  (hoja.open ? hoja : document.body).append($('aviso'));
+  $('aviso').hidden = false;
+  if (!boton) relojAviso = setTimeout(() => { $('aviso').hidden = true; }, 2600);
+}
+/* Lista larga: muestra por tandas */
+function lista(datos, tanda = 40, d1 = dir) {
+  const g = grupo([]), caja = el('div', {}, g), mas = el('button', { cls: 'mas' });
+  let n = 0;
+  const sigue = () => {
+    g.append(...datos.slice(n, n += tanda).map(d => fila(d, d1)));
+    if (n < datos.length) { mas.textContent = `Ver más (${datos.length - n})`; caja.append(mas); } else mas.remove();
+  };
+  mas.addEventListener('click', sigue); sigue();
+  return caja;
+}
+function vacio(ic, t, p, boton) {
+  return el('section', { cls: 'vacio' }, el('div', { cls: 'ic' }, icono(ic)), el('h2', {}, t), el('p', {}, p), boton && el('div', { cls: 'acciones', style: 'margin-top:8px' }, boton));
+}
+
+/* ── Vistas ── */
+function inicio() {
+  const pares = [['Ja', 'Ja’'], ['Mes', 'Me’s'], ['Ik', 'Ik’']].map(p => p.map(Buscador.porPalabra)).filter(p => p[0] && p[1]);
+  return [
+    recientes.length && tit('Recientes'),
+    recientes.length && grupo(recientes.slice(0, 4).map(r => el('button', { cls: 'fila', onclick: () => ir(r.t, r.d) },
+      el('div', { cls: 'ic' }, icono('reloj')), el('div', {}, el('b', { style: 'font-size:17px' }, r.t), el('small', {}, r.d === 'es' ? 'Español a k’iche’' : 'K’iche’ a español')), icono('ir', 'chev')))),
+    tit('Una glotal cambia la palabra'),
+    ...pares.map(p => el('div', { cls: 'par' }, p.map(d => el('button', { onclick: () => abrirFicha(d) }, el('b', {}, d.k), el('small', {}, may(d.e)))))),
+    el('p', { cls: 'lead' }, 'Si no escribes el apóstrofo, la búsqueda encuentra la palabra de todos modos.')
+  ].filter(Boolean);
+}
+function resultados(q) {
+  const r = Buscador.buscar(q, dir);
+  if (!r) return inicio();
+  const h = [];
+  if (r.directas.length) {
+    h.push(heroe(r.directas[0]), ...detalle(r.directas[0]));
+    if (r.directas.length > 1) h.push(tit(dir === 'es' ? 'También se dice' : 'Otras coincidencias'), lista(r.directas.slice(1), 6));
+  }
+  if (r.glosa) h.push(tit('Palabra por palabra'), el('section', { cls: 'tarj', style: 'margin-top:0' },
+    el('div', { cls: 'glosa' }, r.glosa.map(g => g.d
+      ? el('button', { onclick: () => abrirFicha(g.d) }, el('b', {}, dir === 'es' ? may(g.d.k.split(' / ')[0]) : may(g.d.e.split(' / ')[0])), el('small', {}, g.texto))
+      : el('div', {}, el('b', {}, '—'), el('small', {}, g.texto + ', no está')))),
+    el('p', {}, 'Es una guía, no una oración correcta: en k’iche’ el verbo suele ir primero y lleva marcas de tiempo y persona.')));
+  if (r.frases.length) h.push(tit('En frases'), grupo(r.frases.slice(0, 5).map(filaFrase)));
+  if (r.cercanas.length) h.push(tit(r.directas.length || r.glosa ? 'Relacionadas' : 'Quizá buscabas'), lista(r.cercanas, 8));
+  if (!h.length) h.push(vacio('buscar', `«${q}» no está en el diccionario`, 'Prueba en singular o con otra forma de la palabra.',
+    el('button', { onclick: () => ir(q, dir === 'es' ? 'ki' : 'es') }, dir === 'es' ? 'Buscar como k’iche’' : 'Buscar como español')));
+  return h;
+}
+const segmento = (ops, act, al) => el('div', { cls: 'seg' }, ops.map(([v, t]) =>
+  el('button', { 'aria-pressed': String(v === act), onclick: () => al(v) }, v === act && icono('lista'), t)));
+function abecedario() {
+  const abc = Buscador.abecedario(dir), act = abc.find(a => a[0] === letra[dir]) || abc[0];
+  return [segmento([['ki', 'K’iche’'], ['es', 'Español']], dir, d => { ponerDir(d); pintar(); }),
+    el('div', { cls: 'letras' }, abc.map(([l]) => el('button', { 'aria-pressed': String(l === act[0]), onclick: () => { letra[dir] = l; pintar(); } }, dir === 'ki' ? ki(may(l)) : may(l)))),
+    tit(act[1].length === 1 ? '1 palabra' : act[1].length + ' palabras'), lista(act[1], 40, dir === 'ki' ? 'es' : 'ki')];
+}
+function misGuardadas() {
+  const l = guardadas.map(Buscador.porId).filter(Boolean);
+  return l.length ? [tit(l.length === 1 ? '1 palabra guardada' : l.length + ' palabras guardadas'), lista(l, 40, 'es')]
+    : [vacio('guardar', 'Todavía no has guardado palabras', 'Busca una palabra y toca «Guardar» para tenerla aquí, también sin conexión.', el('button', { onclick: () => { location.hash = '#buscar'; } }, 'Ir a traducir'))];
+}
+const seccion = () => ['abecedario', 'guardadas'].find(s => location.hash === '#' + s) || 'buscar';
+function pintar() {
+  if (!listo) return;
+  const s = seccion();
+  document.querySelectorAll('.bnav a').forEach(a => a.hash === '#' + s ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  $('buscador').hidden = s !== 'buscar';
+  document.querySelector('.cuerpo').classList.toggle('dos', s === 'buscar');
+  const t = texto.value.trim();
+  vista.replaceChildren(...(s === 'abecedario' ? abecedario() : s === 'guardadas' ? misGuardadas() : t ? resultados(t) : inicio()));
+}
+
+/* ── Menú ── */
+$('menu').addEventListener('click', function menu() {
+  const seg = () => segmento([['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']], leer('tema', 'auto'), v => { guardar('tema', v); ponerTema(); menu(); });
+  abrirHoja('Menú', tit('Apariencia'), seg(), tit('Diccionario'),
+    grupo([['Contenido', `${total.toLocaleString('es-GT')} entradas, disponibles sin conexión una vez instalada la app`],
+      ['Alcance', 'Herramienta de estudio. No reemplaza a un hablante ni a las fuentes de la ALMG']].map(([a, b]) =>
+      el('div', { cls: 'fila' }, el('div', {}, el('b', { style: 'font-size:17px' }, a), el('small', {}, b))))));
+});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', ponerTema);
+new MutationObserver(ponerTema).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+/* ── Buscador ── */
+function ponerDir(d) {
+  dir = d; guardar('direccion', d);
+  $('origen').textContent = d === 'es' ? 'Español' : 'K’iche’';
+  $('destino').textContent = d === 'es' ? 'K’iche’' : 'Español';
+  texto.placeholder = d === 'es' ? 'Escribe en español' : 'Escribe en k’iche’';
+  $('teclas').hidden = d === 'es';
+  $('cambiar').classList.toggle('giro', d === 'ki');
+}
+const alto = () => { texto.style.height = 'auto'; if (texto.value) texto.style.height = texto.scrollHeight + 'px'; $('borrar').hidden = !texto.value; };
+const recordarTexto = () => { try { sessionStorage.setItem('kiche.texto', texto.value); } catch {} };
+function alEscribir() {
+  if (texto.value.includes('\n')) texto.value = texto.value.replace(/\n+/g, ' ');
+  alto(); recordarTexto();
+  clearTimeout(espera); clearTimeout(esperaReciente);
+  espera = setTimeout(pintar, 90);
+  esperaReciente = setTimeout(recordar, 1500);
+}
+function recordar() {                                       // solo cuando se deja de escribir y hubo resultado
+  const t = texto.value.trim();
+  if (!listo || t.length < 2 || !Buscador.buscar(t, dir)?.directas.length) return;
+  recientes = [{ t, d: dir }, ...recientes.filter(r => r.t !== t)].slice(0, 8);
+  guardar('recientes', recientes);
+}
+function ir(t, d) { ponerDir(d); texto.value = t; alto(); recordarTexto(); recordar(); pintar(); scrollTo(0, 0); }
+texto.addEventListener('input', alEscribir);
+texto.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); recordar(); texto.blur(); } });
+$('borrar').addEventListener('click', () => { texto.value = ''; alEscribir(); pintar(); texto.focus(); });
+$('cambiar').addEventListener('click', () => {              // si hay resultado, lo usa como nueva búsqueda
+  const t = texto.value.trim(), r = t && listo && Buscador.buscar(t, dir)?.directas[0];
+  ir(r ? (dir === 'es' ? r.k : r.e).split(' / ')[0].toLowerCase() : t, dir === 'es' ? 'ki' : 'es');
+});
+$('teclas').append(...['’', 'b’', 'ch’', 'k’', 'q’', 't’', 'tz’'].map(c =>
+  el('button', { type: 'button', 'aria-label': c === '’' ? 'Cierre glotal' : c, onpointerdown: e => e.preventDefault(), onclick: () => {
+    texto.setRangeText(c, texto.selectionStart, texto.selectionEnd, 'end'); texto.focus(); alEscribir(); } }, c)));
+addEventListener('hashchange', () => { if (hoja.open) hoja.close(); pintar(); scrollTo(0, 0); });
+
+/* ── Arranque ── */
+ponerDir(dir);
+try { texto.value = sessionStorage.getItem('kiche.texto') || ''; } catch {}
+alto();
+fetch('diccionario.json').then(r => { if (!r.ok) throw 0; return r.json(); })
+  .then(d => { total = Buscador.cargar(d).length; listo = true; pintar(); })
+  .catch(() => vista.replaceChildren(vacio('buscar', 'No se pudo abrir el diccionario', 'La app debe abrirse desde una dirección web, no con doble clic en el archivo. Si ya es así, revisa la conexión y recarga.')));
+
+/* ── PWA: instalar, sin conexión y versiones nuevas ── */
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); invitacion = e; $('instalar').hidden = false; });
+$('instalar').addEventListener('click', async () => { $('instalar').hidden = true; await invitacion?.prompt(); invitacion = null; });
+addEventListener('appinstalled', () => { $('instalar').hidden = true; });
+if ('serviceWorker' in navigator && self === top) {
+  const habia = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    const ofrecer = sw => avisar('Hay una versión nueva', 'Actualizar', () => sw.postMessage('actualizar'));
+    if (reg.waiting && habia) ofrecer(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const sw = reg.installing;
+      sw.addEventListener('statechange', () => { if (sw.state === 'installed' && navigator.serviceWorker.controller) ofrecer(sw); });
+    });
+  }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (habia) location.reload(); });
+}
+}
