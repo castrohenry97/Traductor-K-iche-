@@ -1,4 +1,4 @@
-# Traductor K’iche’ (PWA, versión 2.1.1)
+# Traductor K’iche’ (PWA, versión 2.1.2)
 
 ## Probarla en tu computadora
 Abre una terminal en esta carpeta, ejecuta `python -m http.server 8000` y entra a http://localhost:8000.
