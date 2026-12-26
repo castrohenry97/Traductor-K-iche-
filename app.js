@@ -29,9 +29,12 @@ const may = s => s.charAt(0).toUpperCase() + s.slice(1);
 /* Memoria del teléfono */
 const leer = (k, d) => { try { return JSON.parse(localStorage.getItem('kiche.' + k)) ?? d; } catch { return d; } };
 const guardar = (k, v) => { try { localStorage.setItem('kiche.' + k, JSON.stringify(v)); } catch {} };
-let guardadas = leer('guardadas', []), recientes = leer('recientes', []);
+const arreglo = v => Array.isArray(v) ? v : [];             // un dato dañado no debe impedir que la app abra
+let guardadas = arreglo(leer('guardadas', [])).filter(i => typeof i === 'string');
+let recientes = arreglo(leer('recientes', [])).filter(r => r && typeof r.t === 'string' && (r.d === 'es' || r.d === 'ki'));
 let dir = leer('direccion', 'es') === 'ki' ? 'ki' : 'es';
 const letra = { es: 'a', ki: 'a' };
+let explicaciones;                                          // se bajan aparte, después de mostrar la app
 let listo = false, total = 0, espera, esperaReciente, invitacion;
 
 /* ── Piezas ── */
@@ -60,17 +63,25 @@ function heroe(d, d1 = dir) {
   return el('section', { cls: 'heroe' }, el('div', { cls: 'pal' + (a.length > 22 ? ' larga' : '') }, d1 === 'es' ? ki(a) : a),
     el('div', { cls: 'sig' }, d1 === 'es' ? may(d.e) : may(d.k)), acciones(d));
 }
+/* La explicación puede llegar después que la ficha: se muestra en cuanto está */
+const pedirExplicaciones = () => explicaciones ||= fetch('explicaciones.json').then(r => r.ok ? r.json() : Promise.reject()).catch(() => { explicaciones = null; return {}; });
+function explicacion(d) {
+  const caja = plegable('Explicación', false);
+  caja.hidden = true;
+  pedirExplicaciones().then(x => { if (typeof x[d.id] === 'string') { caja.append(el('p', {}, x[d.id])); caja.hidden = false; } });
+  return caja;
+}
 /* Todo lo que se sabe de una palabra */
 function detalle(d) {
   const partes = (d.m || []).filter(m => d.m.length > 1 || Buscador.flex(m[0]) !== Buscador.flex(d.k));
   const conf = Buscador.confusiones(d).slice(0, 4);
   return [
     d.r && el('p', { cls: 'risk' }, 'Dato por revisar. ' + d.r),
-    partes.length && plegable('Cómo se forma', true, el('dl', { cls: 'partes', style: 'margin:0' }, partes.map(m =>
+    partes.length && plegable('Cómo se forma', true, el('dl', { cls: 'partes' }, partes.map(m =>
       el('div', {}, el('dt', {}, ki(m[0])), el('dd', {}, may(m[2]), m[1] && el('small', {}, may(m[1]))))))),
     d.x && plegable(d.x.length > 1 ? 'Ejemplos' : 'Ejemplo', true, grupo(d.x.map(x => filaFrase({ k: x[0], e: x[1] })))),
     conf.length && plegable('No confundir con', true, grupo(conf.map(c => fila(c, 'es')))),
-    d.n && plegable('Explicación', false, el('p', {}, d.n)),
+    explicacion(d),
     el('div', { cls: 'chips' }, d.c && el('span', {}, d.c), el('span', {}, d.f ? 'Fuente: ' + d.f : 'Sin fuente registrada'))
   ].filter(Boolean);
 }
@@ -106,7 +117,7 @@ function lista(datos, tanda = 40, d1 = dir) {
   return caja;
 }
 function vacio(ic, t, p, boton) {
-  return el('section', { cls: 'vacio' }, el('div', { cls: 'ic' }, icono(ic)), el('h2', {}, t), el('p', {}, p), boton && el('div', { cls: 'acciones', style: 'margin-top:8px' }, boton));
+  return el('section', { cls: 'vacio' }, el('div', { cls: 'ic' }, icono(ic)), el('h2', {}, t), el('p', {}, p), boton && el('div', { cls: 'acciones' }, boton));
 }
 
 /* ── Vistas ── */
@@ -115,7 +126,7 @@ function inicio() {
   return [
     recientes.length && tit('Recientes'),
     recientes.length && grupo(recientes.slice(0, 4).map(r => el('button', { cls: 'fila', onclick: () => ir(r.t, r.d) },
-      el('div', { cls: 'ic' }, icono('reloj')), el('div', {}, el('b', { style: 'font-size:17px' }, r.t), el('small', {}, r.d === 'es' ? 'Español a k’iche’' : 'K’iche’ a español')), icono('ir', 'chev')))),
+      el('div', { cls: 'ic' }, icono('reloj')), el('div', {}, el('b', { cls: 'menor' }, r.t), el('small', {}, r.d === 'es' ? 'Español a k’iche’' : 'K’iche’ a español')), icono('ir', 'chev')))),
     tit('Una glotal cambia la palabra'),
     ...pares.map(p => el('div', { cls: 'par' }, p.map(d => el('button', { onclick: () => abrirFicha(d) }, el('b', {}, d.k), el('small', {}, may(d.e)))))),
     el('p', { cls: 'lead' }, 'Si no escribes el apóstrofo, la búsqueda encuentra la palabra de todos modos.')
@@ -129,7 +140,7 @@ function resultados(q) {
     h.push(heroe(r.directas[0]), ...detalle(r.directas[0]));
     if (r.directas.length > 1) h.push(tit(dir === 'es' ? 'También se dice' : 'Otras coincidencias'), lista(r.directas.slice(1), 6));
   }
-  if (r.glosa) h.push(tit('Palabra por palabra'), el('section', { cls: 'tarj', style: 'margin-top:0' },
+  if (r.glosa) h.push(tit('Palabra por palabra'), el('section', { cls: 'tarj' },
     el('div', { cls: 'glosa' }, r.glosa.map(g => g.d
       ? el('button', { onclick: () => abrirFicha(g.d) }, el('b', {}, dir === 'es' ? may(g.d.k.split(' / ')[0]) : may(g.d.e.split(' / ')[0])), el('small', {}, g.texto))
       : el('div', {}, el('b', {}, '—'), el('small', {}, g.texto + ', no está')))),
@@ -145,8 +156,8 @@ const segmento = (ops, act, al) => el('div', { cls: 'seg' }, ops.map(([v, t]) =>
 function abecedario() {
   const abc = Buscador.abecedario(dir), act = abc.find(a => a[0] === letra[dir]) || abc[0];
   return [segmento([['ki', 'K’iche’'], ['es', 'Español']], dir, d => { ponerDir(d); pintar(); }),
-    el('div', { cls: 'letras' }, abc.map(([l]) => el('button', { 'aria-pressed': String(l === act[0]), onclick: () => { letra[dir] = l; pintar(); } }, dir === 'ki' ? ki(may(l)) : may(l)))),
-    tit(act[1].length === 1 ? '1 palabra' : act[1].length + ' palabras'), lista(act[1], 40, dir === 'ki' ? 'es' : 'ki')];
+    el('div', { cls: 'letras' }, abc.map(([l]) => el('button', { 'aria-label': l === '’' ? 'Cierre glotal' : may(l), 'aria-pressed': String(l === act[0]), onclick: () => { letra[dir] = l; pintar(); } }, dir === 'ki' ? ki(may(l)) : may(l)))),
+    tit((act[1].length === 1 ? '1 palabra' : act[1].length + ' palabras') + (act[0] === '’' ? ' con cierre glotal' : '')), lista(act[1], 40, dir === 'ki' ? 'es' : 'ki')];
 }
 function misGuardadas() {
   const l = guardadas.map(Buscador.porId).filter(Boolean);
@@ -170,7 +181,7 @@ $('menu').addEventListener('click', function menu() {
   abrirHoja('Menú', tit('Apariencia'), seg(), tit('Diccionario'),
     grupo([['Contenido', `${total.toLocaleString('es-GT')} entradas, disponibles sin conexión una vez instalada la app`],
       ['Alcance', 'Herramienta de estudio. No reemplaza a un hablante ni a las fuentes de la ALMG']].map(([a, b]) =>
-      el('div', { cls: 'fila' }, el('div', {}, el('b', { style: 'font-size:17px' }, a), el('small', {}, b))))));
+      el('div', { cls: 'fila' }, el('div', {}, el('b', { cls: 'menor' }, a), el('small', {}, b))))));
 });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', ponerTema);
 new MutationObserver(ponerTema).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -217,14 +228,15 @@ ponerDir(dir);
 try { texto.value = sessionStorage.getItem('kiche.texto') || ''; } catch {}
 alto();
 fetch('diccionario.json').then(r => { if (!r.ok) throw 0; return r.json(); })
-  .then(d => { total = Buscador.cargar(d).length; listo = true; pintar(); })
+  .then(d => { total = Buscador.cargar(d).length; listo = true; pintar(); setTimeout(() => { pedirExplicaciones(); activarSinConexion(); }, 300); })
   .catch(() => vista.replaceChildren(vacio('buscar', 'No se pudo abrir el diccionario', 'La app debe abrirse desde una dirección web, no con doble clic en el archivo. Si ya es así, revisa la conexión y recarga.')));
 
 /* ── PWA: instalar, sin conexión y versiones nuevas ── */
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); invitacion = e; $('instalar').hidden = false; });
 $('instalar').addEventListener('click', async () => { $('instalar').hidden = true; await invitacion?.prompt(); invitacion = null; });
 addEventListener('appinstalled', () => { $('instalar').hidden = true; });
-if ('serviceWorker' in navigator && self === top) {
+function activarSinConexion() {                             // al final, para no competir con la primera carga
+  if (!('serviceWorker' in navigator) || self !== top) return;
   const habia = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').then(reg => {
     const ofrecer = sw => avisar('Hay una versión nueva', 'Actualizar', () => sw.postMessage('actualizar'));

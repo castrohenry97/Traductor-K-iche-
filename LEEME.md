@@ -1,4 +1,4 @@
-# Traductor K’iche’ (PWA, versión 2.1.2)
+# Traductor K’iche’ (PWA, versión 2.2.0)
 
 ## Probarla en tu computadora
 Abre una terminal en esta carpeta, ejecuta `python -m http.server 8000` y entra a http://localhost:8000.
@@ -13,6 +13,8 @@ Sirve cualquier alojamiento con HTTPS. Las rutas son relativas, así que funcion
 
 ## Cambiar algo
 - Palabras: `diccionario.json`, una por línea.
+- Explicaciones: `explicaciones.json`, con la clave `k’iche’|primera palabra en español`.
+- Scripts o servicios de otros sitios: la política de seguridad de `index.html` los bloquea; hay que permitirlos ahí.
 - Después de cualquier cambio, sube el número de `VERSION` en `sw.js`. Sin eso, los teléfonos siguen con la versión anterior.
 
 | Campo | Contenido |
@@ -21,7 +23,6 @@ Sirve cualquier alojamiento con HTTPS. Las rutas son relativas, así que funcion
 | `k` | k’iche’ |
 | `c` | categoría gramatical (opcional) |
 | `m` | partes de la palabra: `[parte, tipo, significado]` (opcional) |
-| `n` | explicación (opcional) |
 | `x` | ejemplos: `[k’iche’, español]` (opcional) |
 | `f` | fuente (opcional) |
 | `r` | motivo por el que hay que revisarla (opcional) |

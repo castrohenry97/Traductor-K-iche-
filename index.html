@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Traductor K’iche’</title>
 <meta name="claude:search" content="Diccionario y traductor de español a k’iche’ y de k’iche’ a español. Se escribe una palabra y se ven sus equivalentes, las partes que la forman, ejemplos y palabras que solo cambian en una glotal. Estilo Material 3 en azul, con navegación en píldora, abecedario y palabras guardadas.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -11,17 +12,8 @@
 <link rel="icon" href="iconos/icono-192.png" type="image/png">
 <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
 <link rel="preload" href="fuentes/google-sans-flex.woff2" as="font" type="font/woff2" crossorigin>
-<script>
-/* Tema antes de pintar: automático, claro u oscuro */
-var ponerTema = function () {
-  var t = 'auto', r = document.documentElement;
-  try { t = JSON.parse(localStorage.getItem('kiche.tema')) || 'auto'; } catch (e) {}
-  if (t === 'auto') t = r.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  r.classList.toggle('dk', t === 'dark');
-  document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#1d1e21' : '#f8fafd';
-};
-ponerTema();
-</script>
+<link rel="preload" href="diccionario.json" as="fetch" crossorigin>
+<script src="tema.js"></script>
 <link rel="stylesheet" href="estilos.css">
 </head>
 <body>
@@ -34,7 +26,7 @@ ponerTema();
 <div class="cuerpo">
   <section id="buscador" aria-label="Buscador">
     <div class="campo">
-      <textarea id="texto" rows="1" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Palabra o frase"></textarea>
+      <textarea id="texto" rows="1" maxlength="200" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Palabra o frase"></textarea>
       <button id="borrar" class="redondo" aria-label="Borrar" hidden><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       <div id="teclas" aria-label="Letras con glotal" hidden></div>
     </div>

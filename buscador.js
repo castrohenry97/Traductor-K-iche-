@@ -1,7 +1,7 @@
 'use strict';
 /* Búsqueda en el diccionario. No toca la página, así se puede probar con Node.
    Entrada: e español · k k’iche’ · c categoría · m morfemas [parte, tipo, significado]
-            n explicación · x ejemplos [k’iche’, español] · f fuente · r motivo de revisión */
+            x ejemplos [k’iche’, español] · f fuente · r motivo de revisión */
 const Buscador = (() => {
   const APOSTROFOS = /['’ʼʻ‘`´ꞌ]/g;
   const uno = s => s.toLowerCase().replace(APOSTROFOS, '’').replace(/(\p{L})\((ik|o|u)\)/gu, '$1$2').replace(/[^\p{L}\p{N}’ -]/gu, ' ').replace(/\s+/g, ' ').trim();
@@ -58,6 +58,7 @@ const Buscador = (() => {
   }
 
   function buscar(texto, dir) {
+    texto = String(texto).slice(0, 200);
     const q = { t: uno(texto), g: conGlotal(texto), f: flex(texto) };
     if (!q.f) return null;
     const campo = dir === 'es' ? 'es' : 'ki';
@@ -110,7 +111,8 @@ const Buscador = (() => {
   }
 
   /* Orden alfabético del k’iche’: las consonantes compuestas cuentan como una letra */
-  const LETRAS = ['a','b’','ch','ch’','e','i','j','k','k’','l','m','n','o','p','q','q’','r','s','t','t’','tz','tz’','u','w','x','y'];
+  const LETRAS = ['a','b’','ch','ch’','e','i','j','k','k’','l','m','n','o','p','q','q’','r','s','t','t’','tz','tz’','u','w','x','y','’'];
+  const conCierre = s => /(^|[^bkqtzh])’/.test(conGlotal(s)) || /(^|[^c])h’|(^|[^t])z’/.test(conGlotal(s));
   const inicial = (d, dir) => {
     if (dir === 'es') return flex(d.e)[0];
     const s = conGlotal(d.k).replace(/^[-’ ]+/, '');
@@ -120,6 +122,8 @@ const Buscador = (() => {
     const m = new Map();
     const col = new Intl.Collator('es');
     datos.filter(d => !d.frase).forEach(d => { const l = inicial(d, dir); if (l && /\p{L}/u.test(l)) (m.get(l) || m.set(l, []).get(l)).push(d); });
+    // El cierre glotal también es letra. No se escribe al inicio, así que reúne las palabras que lo llevan dentro o al final
+    if (dir === 'ki') m.set('’', datos.filter(d => !d.frase && conCierre(d.k)));
     m.forEach(v => v.sort((a, b) => dir === 'es' ? col.compare(a.e, b.e) : col.compare(a.k, b.k)));
     return [...m].sort((a, b) => dir === 'es' ? a[0].localeCompare(b[0]) : LETRAS.indexOf(a[0]) - LETRAS.indexOf(b[0]));
   }
