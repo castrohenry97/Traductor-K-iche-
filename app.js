@@ -57,7 +57,7 @@ function acciones(d) {
     if (seccion() === 'guardadas') pintar();
   });
   pinta();
-  return el('div', { cls: 'acciones' }, el('button', { onclick: () => copiar(d.k) }, icono('copiar'), 'Copiar'), b);
+  return el('div', { cls: 'acciones' }, el('button', { onclick: () => copiar(d.k) }, icono('copiar'), 'Copiar'), !d.parte && b);
 }
 function heroe(d, d1 = dir) {
   const a = d1 === 'es' ? may(d.k) : may(d.e);
@@ -72,26 +72,46 @@ function explicacion(d) {
   pedirExplicaciones().then(x => { if (typeof x[d.id] === 'string') { caja.append(el('p', {}, x[d.id])); caja.hidden = false; } });
   return caja;
 }
+/* Ficha de una parte que no tiene entrada propia */
+function detalleParte(d) {
+  return [el('div', { cls: 'chips' }, d.tipo && el('span', {}, may(d.tipo)), el('span', {}, 'Tomada del análisis de otras palabras')),
+    d.usan.length && tit(d.usan.length === 1 ? 'La usa 1 palabra' : `La usan ${d.usan.length} palabras`), d.usan.length && lista(d.usan, 8, 'es'),
+    d.iguales.length && tit('Se escribe igual'), d.iguales.length && lista(d.iguales, 4, 'es')].filter(Boolean);
+}
 /* Todo lo que se sabe de una palabra */
 function detalle(d) {
   const partes = (d.m || []).filter(m => d.m.length > 1 || Buscador.flex(m[0]) !== Buscador.flex(d.k));
-  const conf = Buscador.confusiones(d).slice(0, 4);
+  const conf = Buscador.confusiones(d).slice(0, 4), usan = Buscador.laUsan(d);
   return [
     d.r && el('p', { cls: 'risk' }, 'Dato por revisar. ' + d.r),
-    partes.length && plegable('Cómo se forma', true, el('dl', { cls: 'partes' }, partes.map(m =>
-      el('div', {}, el('dt', {}, ki(m[0])), el('dd', {}, may(m[2]), m[1] && el('small', {}, may(m[1]))))))),
+    partes.length && plegable('Cómo se forma', true, el('div', { cls: 'partes' }, partes.map(m => {
+      const destino = Buscador.parte(m), enlaza = destino && destino !== d;
+      return el(enlaza ? 'button' : 'div', enlaza ? { onclick: () => abrirFicha(destino) } : {}, el('span', { cls: 'mor' }, ki(m[0])),
+        el('span', {}, may(m[2]), m[1] && el('small', {}, may(m[1]))), enlaza && icono('ir', 'chev'));
+    }))),
     d.x && plegable(d.x.length > 1 ? 'Ejemplos' : 'Ejemplo', true, grupo(d.x.map(x => filaFrase({ k: x[0], e: x[1] })))),
     conf.length && plegable('No confundir con', true, grupo(conf.map(c => fila(c, 'es')))),
+    usan.length && plegable(usan.length === 1 ? 'La usa 1 palabra' : `La usan ${usan.length} palabras`, d.f === 'Análisis de otras palabras', el('div', { cls: 'dentro' }, lista(usan, 6, 'es'))),
     explicacion(d),
     el('div', { cls: 'chips' }, d.c && el('span', {}, d.c), el('span', {}, d.f ? 'Fuente: ' + d.f : 'Sin fuente registrada'))
   ].filter(Boolean);
 }
 function abrirHoja(titulo, ...h) {
+  $('atras').hidden = pila.length < 2;
   $('hojaTitulo').textContent = titulo; $('hojaCuerpo').replaceChildren(...h);
   if (!hoja.open) hoja.showModal();
   hoja.scrollTop = 0;
 }
-const abrirFicha = d => abrirHoja('Detalle', heroe(d, 'es'), ...detalle(d));
+/* Las fichas abiertas una desde otra se apilan, para poder volver */
+let pila = [];
+function abrirFicha(d) {
+  if (!hoja.open) pila = [];
+  if (pila.at(-1)?.d !== d) { if (pila.length) pila.at(-1).y = hoja.scrollTop; pila.push({ d }); }
+  mostrarFicha();
+}
+const mostrarFicha = () => { const { d, y } = pila.at(-1); abrirHoja('Detalle', heroe(d, 'es'), ...(d.parte ? detalleParte(d) : detalle(d))); hoja.scrollTop = y || 0; };
+$('atras').addEventListener('click', () => { pila.pop(); mostrarFicha(); });
+hoja.addEventListener('close', () => { pila = []; });
 $('cerrar').addEventListener('click', () => hoja.close());
 hoja.addEventListener('click', e => { if (e.target === hoja) hoja.close(); });
 
@@ -177,6 +197,7 @@ function pintar() {
 
 /* ── Menú ── */
 $('menu').addEventListener('click', function menu() {
+  pila = [];
   const seg = segmento([['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']], leer('tema', 'auto'), v => { guardar('tema', v); ponerTema(); menu(); });
   const n = guardadas.length;
   const acceso = el('button', { cls: 'fila', onclick: () => { hoja.close(); location.hash = '#guardadas'; } }, el('div', { cls: 'ic' }, icono('guardar')),

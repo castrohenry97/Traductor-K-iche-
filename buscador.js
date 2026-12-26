@@ -10,6 +10,7 @@ const Buscador = (() => {
   const flex = s => conGlotal(s).replace(/ꞌ/g, '');         // ignora todo
   const VACIAS = new Set('el la los las un una unos unas de del al en y o que se a su mi tu es por con'.split(' '));
 
+  const RAICES = 'Análisis de otras palabras';
   let datos = [], frases = [];
   const esFrase = e => /[.?!]$/.test(e.e) && !/^\S+\s*\(/.test(e.e);
 
@@ -54,7 +55,7 @@ const Buscador = (() => {
       if (s > p) p = s;
     }
     if (p < 20 && campo === 'es' && q.f.length > 2 && (' ' + d.sig + ' ').includes(' ' + q.f + ' ')) p = 20;
-    return p && p + (d.f ? 1 : 0) + (d.x ? 1 : 0) - (d.frase ? 25 : 0) - (d.r ? 3 : 0) - d.es.length * 2.1;
+    return p && p + (d.f ? 1 : 0) + (d.x ? 1 : 0) - (d.frase ? 25 : 0) - (d.r ? 3 : 0) - d.es.length * 2.1 - (d.f === RAICES ? 1.5 : 0);   // las raíces, después de las palabras completas
   }
 
   function buscar(texto, dir) {
@@ -110,6 +111,22 @@ const Buscador = (() => {
       !o.ki.some(t => a.some(u => u.g === t.g)) && !o.es.some(t => d.es.some(u => u.f === t.f)));
   }
 
+  /* Una parte de palabra, como «tiꞌj» en «qupibꞌal tiꞌj»: su ficha del diccionario o, si no tiene, una armada con su significado */
+  const limpia = p => conGlotal(p.replace(/[()]/g, '')).replace(/-/g, '');
+  const esAfijo = p => /^\s*-|-\s*$/.test(p);
+  const palabrasDe = s => flex(s).split(' ').filter(w => w.length > 1 && !VACIAS.has(w));
+  const usan = (g, afijo, menos) => datos.filter(d => d !== menos && (d.m || []).some(m => limpia(m[0]) === g && esAfijo(m[0]) === afijo));
+  const laUsan = d => d.k.includes(' / ') ? [] : usan(limpia(d.k), false, d);
+  function parte([p, tipo, sig]) {
+    const g = limpia(p), afijo = esAfijo(p), quiere = palabrasDe(sig);
+    if (!g) return null;
+    const iguales = afijo ? [] : datos.filter(d => !d.frase && d.ki.some(t => t.g.replace(/-/g, '') === g));
+    const ficha = iguales.find(d => d.es.some(t => t.f === flex(sig))) || iguales.find(d => palabrasDe(d.e).some(w => quiere.includes(w)));
+    if (ficha) return ficha;
+    return { parte: true, k: p.trim(), e: sig, tipo, iguales,
+      usan: usan(g, afijo) };
+  }
+
   /* Orden alfabético del kꞌicheꞌ: las consonantes compuestas cuentan como una letra */
   const LETRAS = ['a','bꞌ','ch','chꞌ','e','i','j','k','kꞌ','l','m','n','o','p','q','qꞌ','r','s','t','tꞌ','tz','tzꞌ','u','w','x','y','ꞌ'];
   const conCierre = s => /(^|[^bkqtzh])ꞌ/.test(conGlotal(s)) || /(^|[^c])hꞌ|(^|[^t])zꞌ/.test(conGlotal(s));
@@ -127,6 +144,6 @@ const Buscador = (() => {
     m.forEach(v => v.sort((a, b) => dir === 'es' ? col.compare(a.e, b.e) : col.compare(a.k, b.k)));
     return [...m].sort((a, b) => dir === 'es' ? a[0].localeCompare(b[0]) : LETRAS.indexOf(a[0]) - LETRAS.indexOf(b[0]));
   }
-  return { cargar, buscar, confusiones, abecedario, flex, porId: id => datos.find(d => d.id === id), porPalabra: k => datos.find(d => uno(d.k) === uno(k)) };
+  return { cargar, buscar, parte, laUsan, confusiones, abecedario, flex, porId: id => datos.find(d => d.id === id), porPalabra: k => datos.find(d => uno(d.k) === uno(k)) };
 })();
 if (typeof module !== 'undefined') module.exports = Buscador;
