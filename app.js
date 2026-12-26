@@ -125,9 +125,6 @@ function vacio(ic, t, p, boton) {
 function inicio() {
   const pares = [['Ja', 'Jaꞌ'], ['Mes', 'Meꞌs'], ['Ik', 'Ikꞌ']].map(p => p.map(Buscador.porPalabra)).filter(p => p[0] && p[1]);
   return [
-    recientes.length && tit('Recientes'),
-    recientes.length && grupo(recientes.slice(0, 4).map(r => el('button', { cls: 'fila', onclick: () => ir(r.t, r.d) },
-      el('div', { cls: 'ic' }, icono('reloj')), el('div', {}, el('b', { cls: 'menor' }, r.t), el('small', {}, r.d === 'es' ? 'Español a kꞌicheꞌ' : 'Kꞌicheꞌ a español')), icono('ir', 'chev')))),
     tit('Una glotal cambia la palabra'),
     ...pares.map(p => el('div', { cls: 'par' }, p.map(d => el('button', { onclick: () => abrirFicha(d) }, el('b', {}, d.k), el('small', {}, may(d.e)))))),
     el('p', { cls: 'lead' }, 'Si no escribes la glotal, la búsqueda encuentra la palabra de todos modos.')
@@ -170,7 +167,9 @@ function pintar() {
   if (!listo) return;
   const s = seccion();
   document.querySelectorAll('.bnav a').forEach(a => a.hash === '#' + s ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  $('buscador').hidden = s !== 'buscar';
+  $('buscador').hidden = document.querySelector('.idiomas').hidden = s !== 'buscar';
+  $('titulo').classList.toggle('oculto', s === 'buscar');
+  $('titulo').textContent = s === 'abecedario' ? 'Abecedario' : s === 'guardadas' ? 'Guardadas' : 'Traductor Kꞌicheꞌ';
   document.querySelector('.cuerpo').classList.toggle('dos', s === 'buscar');
   const t = texto.value.trim();
   vista.replaceChildren(...(s === 'abecedario' ? abecedario() : s === 'guardadas' ? misGuardadas() : t ? resultados(t) : inicio()));
@@ -178,8 +177,15 @@ function pintar() {
 
 /* ── Menú ── */
 $('menu').addEventListener('click', function menu() {
-  const seg = () => segmento([['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']], leer('tema', 'auto'), v => { guardar('tema', v); ponerTema(); menu(); });
-  abrirHoja('Menú', tit('Apariencia'), seg(), tit('Diccionario'),
+  const seg = segmento([['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']], leer('tema', 'auto'), v => { guardar('tema', v); ponerTema(); menu(); });
+  const n = guardadas.length;
+  const acceso = el('button', { cls: 'fila', onclick: () => { hoja.close(); location.hash = '#guardadas'; } }, el('div', { cls: 'ic' }, icono('guardar')),
+    el('div', {}, el('b', { cls: 'menor' }, 'Guardadas'), el('small', {}, n === 1 ? '1 palabra' : n + ' palabras')), icono('ir', 'chev'));
+  const historial = recientes.length ? [grupo(recientes.map(r => el('button', { cls: 'fila', onclick: () => { hoja.close(); location.hash = '#buscar'; ir(r.t, r.d); } },
+      el('div', { cls: 'ic' }, icono('reloj')), el('div', {}, el('b', { cls: 'menor' }, r.t), el('small', {}, r.d === 'es' ? 'Español a kꞌicheꞌ' : 'Kꞌicheꞌ a español')), icono('ir', 'chev')))),
+    el('button', { cls: 'mas', onclick: () => { recientes = []; guardar('recientes', recientes); menu(); } }, 'Borrar historial')]
+    : [el('p', { cls: 'lead' }, 'Aquí aparecerán las palabras que busques.')];
+  abrirHoja('Tu actividad', grupo([acceso]), tit('Historial'), ...historial, tit('Apariencia'), seg, tit('Diccionario'),
     grupo([['Contenido', `${total.toLocaleString('es-GT')} entradas, disponibles sin conexión una vez instalada la app`],
       ['Alcance', 'Herramienta de estudio. No reemplaza a un hablante ni a las fuentes de la ALMG']].map(([a, b]) =>
       el('div', { cls: 'fila' }, el('div', {}, el('b', { cls: 'menor' }, a), el('small', {}, b))))));
@@ -196,7 +202,7 @@ function ponerDir(d) {
   $('teclas').hidden = d === 'es';
   $('cambiar').classList.toggle('giro', d === 'ki');
 }
-const alto = () => { texto.style.height = 'auto'; if (texto.value) texto.style.height = texto.scrollHeight + 'px'; $('borrar').hidden = !texto.value; };
+const alto = () => { texto.style.height = 'auto'; if (texto.value) texto.style.height = texto.scrollHeight + 'px'; $('borrar').hidden = !texto.value; $('pegar').hidden = !!texto.value || !navigator.clipboard?.readText; document.querySelector('.campo').classList.toggle('vacia', !texto.value); };
 const recordarTexto = () => { try { sessionStorage.setItem('kiche.texto', texto.value); } catch {} };
 function alEscribir() {
   if (texto.value.includes('\n')) texto.value = texto.value.replace(/\n+/g, ' ');
@@ -208,13 +214,17 @@ function alEscribir() {
 function recordar() {                                       // solo cuando se deja de escribir y hubo resultado
   const t = texto.value.trim();
   if (!listo || t.length < 2 || !Buscador.buscar(t, dir)?.directas.length) return;
-  recientes = [{ t, d: dir }, ...recientes.filter(r => r.t !== t)].slice(0, 8);
+  recientes = [{ t, d: dir }, ...recientes.filter(r => r.t !== t)].slice(0, 60);
   guardar('recientes', recientes);
 }
 function ir(t, d) { ponerDir(d); texto.value = t; alto(); recordarTexto(); recordar(); pintar(); scrollTo(0, 0); }
 texto.addEventListener('input', alEscribir);
 texto.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); recordar(); texto.blur(); } });
 $('borrar').addEventListener('click', () => { texto.value = ''; alEscribir(); pintar(); texto.focus(); });
+$('pegar').addEventListener('click', async () => {
+  try { const t = (await navigator.clipboard.readText()).trim().replace(/\s+/g, ' ').slice(0, 200); if (t) ir(t, dir); else avisar('No hay texto copiado'); }
+  catch { avisar('El navegador no permitió pegar. Mantén presionado el cuadro y elige Pegar'); }
+});
 $('cambiar').addEventListener('click', () => {              // si hay resultado, lo usa como nueva búsqueda
   const t = texto.value.trim(), r = t && listo && Buscador.buscar(t, dir)?.directas[0];
   ir(r ? (dir === 'es' ? r.k : r.e).split(' / ')[0].toLowerCase() : t, dir === 'es' ? 'ki' : 'es');

@@ -20,21 +20,22 @@
 <body>
 <header class="topbar">
   <button class="cb" id="menu" aria-label="Menú"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <h1>Traductor Kꞌicheꞌ</h1>
+  <h1 id="titulo" class="oculto">Traductor Kꞌicheꞌ</h1>
+  <div class="idiomas">
+    <span id="origen">Español</span>
+    <button id="cambiar" aria-label="Cambiar la dirección de traducción"><svg viewBox="0 0 24 24"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4 4-4-4 4-4"/></svg></button>
+    <span id="destino">Kꞌicheꞌ</span>
+  </div>
   <button class="cb" id="instalar" aria-label="Instalar la app" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></button>
 </header>
 
 <div class="cuerpo">
   <section id="buscador" aria-label="Buscador">
-    <div class="campo">
+    <div class="campo vacia">
       <textarea id="texto" rows="1" maxlength="200" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Palabra o frase"></textarea>
       <button id="borrar" class="redondo" aria-label="Borrar" hidden><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       <div id="teclas" aria-label="Letras con glotal" hidden></div>
-    </div>
-    <div class="idiomas">
-      <span id="origen">Español</span>
-      <button id="cambiar" aria-label="Cambiar la dirección de traducción"><svg viewBox="0 0 24 24"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4 4-4-4 4-4"/></svg></button>
-      <span id="destino">Kꞌicheꞌ</span>
+      <button id="pegar" type="button"><svg viewBox="0 0 24 24"><path d="M9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3M9 3.5h6v4H9z"/></svg>Pegar</button>
     </div>
   </section>
   <main id="vista"><p class="lead">Cargando el diccionario…</p></main>
