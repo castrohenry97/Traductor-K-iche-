@@ -14,6 +14,7 @@ function el(etq, props = {}, ...hijos) {
   return n;
 }
 const TRAZOS = {
+  bajar: 'M12 4v11m-5-5 5 5 5-5M5 20h14',
   copiar: 'M9 9h10v11H9zM15 9V4H5v11h4', guardar: 'M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z',
   reloj: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 8v4.5l3 2', ir: 'm9 6 6 6-6 6', lista: 'M5 12.5l4.5 4.5L19 7.5', buscar: 'M11 4.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM16 16l4.5 4.5'
 };
@@ -206,7 +207,7 @@ $('menu').addEventListener('click', function menu() {
       el('div', { cls: 'ic' }, icono('reloj')), el('div', {}, el('b', { cls: 'menor' }, r.t), el('small', {}, r.d === 'es' ? 'Español a kꞌicheꞌ' : 'Kꞌicheꞌ a español')), icono('ir', 'chev')))),
     el('button', { cls: 'mas', onclick: () => { recientes = []; guardar('recientes', recientes); menu(); } }, 'Borrar historial')]
     : [el('p', { cls: 'lead' }, 'Aquí aparecerán las palabras que busques.')];
-  abrirHoja('Tu actividad', grupo([acceso]), tit('Historial'), ...historial, tit('Apariencia'), seg, tit('Diccionario'),
+  abrirHoja('Tu actividad', grupo([acceso, conAct && filaActualizar()].filter(Boolean)), tit('Historial'), ...historial, tit('Apariencia'), seg, tit('Diccionario'),
     grupo([['Contenido', `${total.toLocaleString('es-GT')} entradas, disponibles sin conexión una vez instalada la app`],
       ['Alcance', 'Herramienta de estudio. No reemplaza a un hablante ni a las fuentes de la ALMG']].map(([a, b]) =>
       el('div', { cls: 'fila' }, el('div', {}, el('b', { cls: 'menor' }, a), el('small', {}, b))))));
@@ -267,17 +268,77 @@ fetch('diccionario.json').then(r => { if (!r.ok) throw 0; return r.json(); })
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); invitacion = e; $('instalar').hidden = false; });
 $('instalar').addEventListener('click', async () => { $('instalar').hidden = true; await invitacion?.prompt(); invitacion = null; });
 addEventListener('appinstalled', () => { $('instalar').hidden = true; });
+/* La versión nueva se descarga sola y espera a que la persona toque «Actualizar». */
+const act = { sw: null, reg: null, ocupado: false, t: 'Buscar actualización', s: 'Comprueba si hay una versión nueva' };
+const conAct = 'serviceWorker' in navigator && self === top;
+function filaActualizar() {
+  return el('button', { cls: 'fila', id: 'actualizar', onclick: () => act.sw ? aplicar() : buscarVersion() }, el('div', { cls: 'ic' }, icono('bajar')),
+    el('div', { role: 'status' }, el('b', { cls: 'menor' }, act.t), el('small', {}, act.s)));
+}
+function decirAct(t, s, ocupado = false) {
+  Object.assign(act, { t, s, ocupado });
+  const f = $('actualizar');
+  if (!f) return;
+  f.querySelector('b').textContent = t; f.querySelector('small').textContent = s; f.setAttribute('aria-disabled', String(ocupado));
+}
+const version = () => new Promise(ok => {
+  const sw = navigator.serviceWorker.controller;
+  if (!sw) return ok('');
+  const c = new MessageChannel(), t = setTimeout(() => ok(''), 1500);
+  c.port1.onmessage = e => { clearTimeout(t); ok(String(e.data)); };
+  sw.postMessage('version', [c.port2]);
+});
+function ofrecer(sw) {
+  if (act.sw === sw) return;
+  act.sw = sw;
+  decirAct('Actualizar ahora', 'Ya se descargó una versión nueva');
+  if (!hoja.open) avisar('Hay una versión nueva', 'Actualizar', aplicar);
+}
+function aplicar() {
+  if (act.ocupado) return;
+  decirAct('Actualizando…', 'La app se abrirá de nuevo aquí mismo', true);
+  try { sessionStorage.setItem('kiche.actualizada', '1'); } catch {}
+  const sw = act.reg?.waiting || act.sw;
+  if (sw.state === 'activated') return location.reload();
+  sw.postMessage('actualizar');
+  setTimeout(() => location.reload(), 5000);
+}
+async function buscarVersion() {
+  if (act.ocupado) return;
+  decirAct('Buscando…', 'Un momento', true);
+  try {
+    if (!act.reg) throw 0;
+    await act.reg.update();
+    const sw = act.reg.installing;
+    if (sw) {
+      decirAct('Descargando…', 'No cierres la app', true);
+      await new Promise(ok => { const f = () => { if (sw.state !== 'installing') ok(); }; sw.addEventListener('statechange', f); f(); });
+      if (sw.state === 'redundant') throw 0;
+    }
+    act.ocupado = false;
+    if (act.sw || act.reg.waiting) return ofrecer(act.sw || act.reg.waiting);
+    const v = await version();
+    decirAct('Buscar actualización', 'Ya tienes la versión más reciente' + (v ? ` (${v})` : ''));
+  } catch { decirAct('Buscar actualización', 'No se pudo comprobar. Revisa tu conexión a internet'); }
+}
 function activarSinConexion() {                             // al final, para no competir con la primera carga
-  if (!('serviceWorker' in navigator) || self !== top) return;
-  const habia = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.register('sw.js').then(reg => {
-    const ofrecer = sw => avisar('Hay una versión nueva', 'Actualizar', () => sw.postMessage('actualizar'));
+  if (!conAct) return;
+  const SW = navigator.serviceWorker, habia = !!SW.controller;
+  let ultima = Date.now();
+  const info = async () => {
+    const v = await version();
+    try { if (v && sessionStorage.getItem('kiche.actualizada')) { sessionStorage.removeItem('kiche.actualizada'); avisar('La app se actualizó a la versión ' + v); } } catch {}
+    if (v && !act.sw && !act.ocupado) decirAct('Buscar actualización', 'Tienes la versión ' + v);
+  };
+  SW.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    act.reg = reg; info();
+    const vigilar = sw => sw?.addEventListener('statechange', () => { if (sw.state === 'installed' && SW.controller) ofrecer(sw); });
     if (reg.waiting && habia) ofrecer(reg.waiting);
-    reg.addEventListener('updatefound', () => {
-      const sw = reg.installing;
-      sw.addEventListener('statechange', () => { if (sw.state === 'installed' && navigator.serviceWorker.controller) ofrecer(sw); });
-    });
+    vigilar(reg.installing);
+    reg.addEventListener('updatefound', () => vigilar(reg.installing));
+    const revisar = () => { if (!act.sw && !act.ocupado && !document.hidden && navigator.onLine && Date.now() - ultima > 3e5) { ultima = Date.now(); reg.update().catch(() => {}); } };
+    document.addEventListener('visibilitychange', revisar); addEventListener('online', revisar);
   }).catch(() => {});
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (habia) location.reload(); });
+  SW.addEventListener('controllerchange', () => { if (habia || act.ocupado) location.reload(); else info(); });
 }
 }

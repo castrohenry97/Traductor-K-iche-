@@ -1,5 +1,5 @@
 /* Cambia VERSION cada vez que publiques cambios: así los teléfonos reciben la versión nueva. */
-const VERSION = '2.5.0';
+const VERSION = '2.6.0';
 const CACHE = 'traductor-kiche-' + VERSION;
 const ARCHIVOS = ['./', 'index.html', 'estilos.css', 'tema.js', 'buscador.js', 'app.js', 'diccionario.json', 'explicaciones.json', 'manifest.webmanifest',
   'fuentes/google-sans-flex.woff2', 'fuentes/glotal.woff2',
@@ -21,7 +21,10 @@ async function completar() {
     .map(a => c.add(new Request(a, { cache: 'reload' })).catch(() => {})));
 }
 
-self.addEventListener('message', e => { if (e.data === 'actualizar') self.skipWaiting(); });
+self.addEventListener('message', e => {
+  if (e.data === 'actualizar') self.skipWaiting();
+  if (e.data === 'version' && e.ports[0]) e.ports[0].postMessage(VERSION);
+});
 
 self.addEventListener('fetch', e => {
   const r = e.request;

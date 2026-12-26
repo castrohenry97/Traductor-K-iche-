@@ -1,4 +1,4 @@
-# Traductor Kꞌicheꞌ (PWA, versión 2.5.0)
+# Traductor Kꞌicheꞌ (PWA, versión 2.6.0)
 
 ## Probarla en tu computadora
 Abre una terminal en esta carpeta, ejecuta `python -m http.server 8000` y entra a http://localhost:8000.
@@ -15,7 +15,7 @@ Sirve cualquier alojamiento con HTTPS. Las rutas son relativas, así que funcion
 - Palabras: `diccionario.json`, una por línea.
 - Explicaciones: `explicaciones.json`, con la clave `kꞌicheꞌ|primera palabra en español`.
 - Scripts o servicios de otros sitios: la política de seguridad de `index.html` los bloquea; hay que permitirlos ahí.
-- Después de cualquier cambio, sube el número de `VERSION` en `sw.js`. Sin eso, los teléfonos siguen con la versión anterior.
+- Después de cualquier cambio, sube el número de `VERSION` en `sw.js`. Sin eso, los teléfonos siguen con la versión anterior. Con eso, la reciben sola o desde el menú, en «Buscar actualización».
 
 | Campo | Contenido |
 |---|---|
