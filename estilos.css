@@ -2,13 +2,13 @@
 @font-face{font-family:"Google Sans Flex";src:url(fuentes/google-sans-flex.woff2) format("woff2");font-weight:100 1000;font-display:swap}
 :root{color-scheme:light;
  --bg:#f8fafd;--s1:#fff;--s2:#f0f4f9;--s3:#e9eef6;--float:#fff;--ink:#1f1f1f;--mut:#444746;--line:#dde3ea;--out:#c4c7c5;
- --acc:#0b57d0;--onacc:#fff;--pc:#d3e3fd;--onpc:#041e49;--warn:#8c5000;--warnc:#ffdcbf;--edge:transparent;
+ --acc:#0b57d0;--onacc:#fff;--acct:#0b57d0;--pc:#d3e3fd;--onpc:#041e49;--warn:#8c5000;--warnc:#ffdcbf;--edge:transparent;
  --sh:0 1px 3px rgba(0,0,0,.16),0 2px 8px rgba(0,0,0,.08);--shn:0 4px 16px rgba(0,0,0,.18);--toque:rgba(255,255,255,.2);
  --navh:calc(100px + env(safe-area-inset-bottom))}
 :root.dk{color-scheme:dark;
  --bg:#1d1e21;--s1:#2a2b2f;--s2:#25262a;--s3:#333438;--float:#2c2d31;--ink:#e3e3e3;--mut:#c4c7c5;--line:#3d3e42;--out:#5f6166;
- --acc:#a8c7fa;--onacc:#062e6f;--pc:#0842a0;--onpc:#d3e3fd;--warn:#ffb870;--warnc:#4a2a00;--edge:rgba(255,255,255,.08);
- --sh:0 1px 3px rgba(0,0,0,.6),0 4px 14px rgba(0,0,0,.45);--shn:0 6px 22px rgba(0,0,0,.6);--toque:rgba(6,46,111,.16)}
+ --acc:#0b57d0;--onacc:#fff;--acct:#a8c7fa;--pc:#0842a0;--onpc:#d3e3fd;--warn:#ffb870;--warnc:#4a2a00;--edge:rgba(255,255,255,.08);
+ --sh:0 1px 3px rgba(0,0,0,.6),0 4px 14px rgba(0,0,0,.45);--shn:0 6px 22px rgba(0,0,0,.6);--toque:rgba(255,255,255,.2)}
 /* La glotal es una letra (saltillo, U+A78C); Google Sans Flex no la trae, así que va aparte con el mismo trazo */
 @font-face{font-family:Glotal;src:url(fuentes/glotal.woff2) format("woff2");font-weight:100 1000;unicode-range:U+A78B-A78C;font-display:block}
 *{box-sizing:border-box;min-width:0}
@@ -17,9 +17,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Google Sans F
 h1,h2,h3,p{margin:0}
 button,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 button{min-height:44px;border-radius:999px;border:1px solid var(--out);background:transparent;padding:0 18px;font-weight:500;cursor:pointer}
-button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--acct);outline-offset:2px}
 svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.g{color:var(--acc);font-weight:700}
+.g{color:var(--acct);font-weight:700}
 
 /* barra superior */
 .topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 12px 8px;background:var(--bg)}
