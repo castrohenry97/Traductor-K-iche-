@@ -1,9 +1,9 @@
 /* Cambia VERSION cada vez que publiques cambios: así los teléfonos reciben la versión nueva. */
-const VERSION = '2.2.0';
+const VERSION = '2.3.0';
 const CACHE = 'traductor-kiche-' + VERSION;
 const ARCHIVOS = ['./', 'index.html', 'estilos.css', 'tema.js', 'buscador.js', 'app.js', 'diccionario.json', 'explicaciones.json', 'manifest.webmanifest',
-  'fuentes/google-sans-flex.woff2',
-  'iconos/icono-192.png', 'iconos/icono-512.png', 'iconos/apple-touch-icon.png'];
+  'fuentes/google-sans-flex.woff2', 'fuentes/glotal.woff2',
+  'iconos/icono.svg', 'iconos/icono-192.png', 'iconos/icono-512.png', 'iconos/apple-touch-icon.png'];
 
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(ARCHIVOS.map(a => new Request(a, { cache: 'reload' }))))));

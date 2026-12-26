@@ -1,4 +1,4 @@
-# Traductor K’iche’ (PWA, versión 2.2.0)
+# Traductor Kꞌicheꞌ (PWA, versión 2.3.0)
 
 ## Probarla en tu computadora
 Abre una terminal en esta carpeta, ejecuta `python -m http.server 8000` y entra a http://localhost:8000.
@@ -13,21 +13,21 @@ Sirve cualquier alojamiento con HTTPS. Las rutas son relativas, así que funcion
 
 ## Cambiar algo
 - Palabras: `diccionario.json`, una por línea.
-- Explicaciones: `explicaciones.json`, con la clave `k’iche’|primera palabra en español`.
+- Explicaciones: `explicaciones.json`, con la clave `kꞌicheꞌ|primera palabra en español`.
 - Scripts o servicios de otros sitios: la política de seguridad de `index.html` los bloquea; hay que permitirlos ahí.
 - Después de cualquier cambio, sube el número de `VERSION` en `sw.js`. Sin eso, los teléfonos siguen con la versión anterior.
 
 | Campo | Contenido |
 |---|---|
 | `e` | español; los sinónimos van separados con ` / ` |
-| `k` | k’iche’ |
+| `k` | kꞌicheꞌ; la glotal es la letra `ꞌ` (U+A78C), no una comilla |
 | `c` | categoría gramatical (opcional) |
 | `m` | partes de la palabra: `[parte, tipo, significado]` (opcional) |
-| `x` | ejemplos: `[k’iche’, español]` (opcional) |
+| `x` | ejemplos: `[kꞌicheꞌ, español]` (opcional) |
 | `f` | fuente (opcional) |
 | `r` | motivo por el que hay que revisarla (opcional) |
 
-Ejemplo de palabra mínima: `{"e":"agua","k":"Ja’"}`
+Ejemplo de palabra mínima: `{"e":"agua","k":"Jaꞌ"}`
 
 ## Archivos
 `index.html` y `estilos.css` son la pantalla; `buscador.js`, la búsqueda; `app.js`, el comportamiento; `sw.js`, el uso sin conexión; `manifest.webmanifest`, la instalación.

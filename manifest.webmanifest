@@ -1,7 +1,7 @@
 {
-  "name": "Traductor K’iche’",
-  "short_name": "K’iche’",
-  "description": "Diccionario español – k’iche’ con partes de la palabra, ejemplos y uso sin conexión.",
+  "name": "Traductor K'iche'",
+  "short_name": "K'iche'",
+  "description": "Diccionario español – k'iche' con partes de la palabra, ejemplos y uso sin conexión.",
   "lang": "es-GT",
   "start_url": "./",
   "scope": "./",

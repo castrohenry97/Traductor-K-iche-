@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
-<title>Traductor K’iche’</title>
-<meta name="claude:search" content="Diccionario y traductor de español a k’iche’ y de k’iche’ a español. Se escribe una palabra y se ven sus equivalentes, las partes que la forman, ejemplos y palabras que solo cambian en una glotal. Estilo Material 3 en azul, con navegación en píldora, abecedario y palabras guardadas.">
+<title>Traductor K'iche'</title>
+<meta name="claude:search" content="Diccionario y traductor de español a kꞌicheꞌ y de kꞌicheꞌ a español. Se escribe una palabra y se ven sus equivalentes, las partes que la forman, ejemplos y palabras que solo cambian en una glotal. Estilo Material 3 en azul, con navegación en píldora, abecedario y palabras guardadas.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Diccionario español – k’iche’ con partes de la palabra, ejemplos y uso sin conexión.">
+<meta name="description" content="Diccionario español – kꞌicheꞌ con partes de la palabra, ejemplos y uso sin conexión.">
 <meta name="theme-color" content="#f8fafd">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="iconos/icono-192.png" type="image/png">
+<link rel="icon" href="iconos/icono.svg" type="image/svg+xml">
+<link rel="alternate icon" href="iconos/icono-192.png" type="image/png">
 <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
 <link rel="preload" href="fuentes/google-sans-flex.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="diccionario.json" as="fetch" crossorigin>
@@ -19,7 +20,7 @@
 <body>
 <header class="topbar">
   <button class="cb" id="menu" aria-label="Menú"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <h1>Traductor K’iche’</h1>
+  <h1>Traductor Kꞌicheꞌ</h1>
   <button class="cb" id="instalar" aria-label="Instalar la app" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></button>
 </header>
 
@@ -33,7 +34,7 @@
     <div class="idiomas">
       <span id="origen">Español</span>
       <button id="cambiar" aria-label="Cambiar la dirección de traducción"><svg viewBox="0 0 24 24"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4 4-4-4 4-4"/></svg></button>
-      <span id="destino">K’iche’</span>
+      <span id="destino">Kꞌicheꞌ</span>
     </div>
   </section>
   <main id="vista"><p class="lead">Cargando el diccionario…</p></main>

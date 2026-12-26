@@ -22,15 +22,16 @@ function icono(n, cls) {
   s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); if (cls) s.setAttribute('class', cls);
   p.setAttribute('d', TRAZOS[n]); s.append(p); return s;
 }
-/* Pinta las glotales: b’ ch’ k’ q’ t’ tz’ y el cierre glotal solo */
-const ki = s => s.split(/((?:tz|ch|[bkqt])?’)/i).filter(Boolean).map(p => p.endsWith('’') ? el('span', { cls: 'g' }, p) : p);
-const may = s => s.charAt(0).toUpperCase() + s.slice(1);
+/* Pinta las glotales: bꞌ chꞌ kꞌ qꞌ tꞌ tzꞌ y el cierre glotal solo */
+const ki = s => s.split(/((?:tz|ch|[bkqt])?ꞌ)/i).filter(Boolean).map(p => p.endsWith('ꞌ') ? el('span', { cls: 'g' }, p) : p);
+const may = s => s[0] === 'ꞌ' ? s : s.charAt(0).toUpperCase() + s.slice(1);
 
 /* Memoria del teléfono */
 const leer = (k, d) => { try { return JSON.parse(localStorage.getItem('kiche.' + k)) ?? d; } catch { return d; } };
 const guardar = (k, v) => { try { localStorage.setItem('kiche.' + k, JSON.stringify(v)); } catch {} };
 const arreglo = v => Array.isArray(v) ? v : [];             // un dato dañado no debe impedir que la app abra
-let guardadas = arreglo(leer('guardadas', [])).filter(i => typeof i === 'string');
+// lo guardado antes de la 2.3 tenía comillas en lugar de glotal
+let guardadas = arreglo(leer('guardadas', [])).filter(i => typeof i === 'string').map(i => i.replace(/’/g, 'ꞌ'));
 let recientes = arreglo(leer('recientes', [])).filter(r => r && typeof r.t === 'string' && (r.d === 'es' || r.d === 'ki'));
 let dir = leer('direccion', 'es') === 'ki' ? 'ki' : 'es';
 const letra = { es: 'a', ki: 'a' };
@@ -122,14 +123,14 @@ function vacio(ic, t, p, boton) {
 
 /* ── Vistas ── */
 function inicio() {
-  const pares = [['Ja', 'Ja’'], ['Mes', 'Me’s'], ['Ik', 'Ik’']].map(p => p.map(Buscador.porPalabra)).filter(p => p[0] && p[1]);
+  const pares = [['Ja', 'Jaꞌ'], ['Mes', 'Meꞌs'], ['Ik', 'Ikꞌ']].map(p => p.map(Buscador.porPalabra)).filter(p => p[0] && p[1]);
   return [
     recientes.length && tit('Recientes'),
     recientes.length && grupo(recientes.slice(0, 4).map(r => el('button', { cls: 'fila', onclick: () => ir(r.t, r.d) },
-      el('div', { cls: 'ic' }, icono('reloj')), el('div', {}, el('b', { cls: 'menor' }, r.t), el('small', {}, r.d === 'es' ? 'Español a k’iche’' : 'K’iche’ a español')), icono('ir', 'chev')))),
+      el('div', { cls: 'ic' }, icono('reloj')), el('div', {}, el('b', { cls: 'menor' }, r.t), el('small', {}, r.d === 'es' ? 'Español a kꞌicheꞌ' : 'Kꞌicheꞌ a español')), icono('ir', 'chev')))),
     tit('Una glotal cambia la palabra'),
     ...pares.map(p => el('div', { cls: 'par' }, p.map(d => el('button', { onclick: () => abrirFicha(d) }, el('b', {}, d.k), el('small', {}, may(d.e)))))),
-    el('p', { cls: 'lead' }, 'Si no escribes el apóstrofo, la búsqueda encuentra la palabra de todos modos.')
+    el('p', { cls: 'lead' }, 'Si no escribes la glotal, la búsqueda encuentra la palabra de todos modos.')
   ].filter(Boolean);
 }
 function resultados(q) {
@@ -144,20 +145,20 @@ function resultados(q) {
     el('div', { cls: 'glosa' }, r.glosa.map(g => g.d
       ? el('button', { onclick: () => abrirFicha(g.d) }, el('b', {}, dir === 'es' ? may(g.d.k.split(' / ')[0]) : may(g.d.e.split(' / ')[0])), el('small', {}, g.texto))
       : el('div', {}, el('b', {}, '—'), el('small', {}, g.texto + ', no está')))),
-    el('p', {}, 'Es una guía, no una oración correcta: en k’iche’ el verbo suele ir primero y lleva marcas de tiempo y persona.')));
+    el('p', {}, 'Es una guía, no una oración correcta: en kꞌicheꞌ el verbo suele ir primero y lleva marcas de tiempo y persona.')));
   if (r.frases.length) h.push(tit('En frases'), grupo(r.frases.slice(0, 5).map(filaFrase)));
   if (r.cercanas.length) h.push(tit(r.directas.length || r.glosa ? 'Relacionadas' : 'Quizá buscabas'), lista(r.cercanas, 8));
   if (!h.length) h.push(vacio('buscar', `«${q}» no está en el diccionario`, 'Prueba en singular o con otra forma de la palabra.',
-    el('button', { onclick: () => ir(q, dir === 'es' ? 'ki' : 'es') }, dir === 'es' ? 'Buscar como k’iche’' : 'Buscar como español')));
+    el('button', { onclick: () => ir(q, dir === 'es' ? 'ki' : 'es') }, dir === 'es' ? 'Buscar como kꞌicheꞌ' : 'Buscar como español')));
   return h;
 }
 const segmento = (ops, act, al) => el('div', { cls: 'seg' }, ops.map(([v, t]) =>
   el('button', { 'aria-pressed': String(v === act), onclick: () => al(v) }, v === act && icono('lista'), t)));
 function abecedario() {
   const abc = Buscador.abecedario(dir), act = abc.find(a => a[0] === letra[dir]) || abc[0];
-  return [segmento([['ki', 'K’iche’'], ['es', 'Español']], dir, d => { ponerDir(d); pintar(); }),
-    el('div', { cls: 'letras' }, abc.map(([l]) => el('button', { 'aria-label': l === '’' ? 'Cierre glotal' : may(l), 'aria-pressed': String(l === act[0]), onclick: () => { letra[dir] = l; pintar(); } }, dir === 'ki' ? ki(may(l)) : may(l)))),
-    tit((act[1].length === 1 ? '1 palabra' : act[1].length + ' palabras') + (act[0] === '’' ? ' con cierre glotal' : '')), lista(act[1], 40, dir === 'ki' ? 'es' : 'ki')];
+  return [segmento([['ki', 'Kꞌicheꞌ'], ['es', 'Español']], dir, d => { ponerDir(d); pintar(); }),
+    el('div', { cls: 'letras' }, abc.map(([l]) => el('button', { 'aria-label': l === 'ꞌ' ? 'Cierre glotal' : may(l), 'aria-pressed': String(l === act[0]), onclick: () => { letra[dir] = l; pintar(); } }, dir === 'ki' ? ki(may(l)) : may(l)))),
+    tit((act[1].length === 1 ? '1 palabra' : act[1].length + ' palabras') + (act[0] === 'ꞌ' ? ' con cierre glotal' : '')), lista(act[1], 40, dir === 'ki' ? 'es' : 'ki')];
 }
 function misGuardadas() {
   const l = guardadas.map(Buscador.porId).filter(Boolean);
@@ -189,9 +190,9 @@ new MutationObserver(ponerTema).observe(document.documentElement, { attributes: 
 /* ── Buscador ── */
 function ponerDir(d) {
   dir = d; guardar('direccion', d);
-  $('origen').textContent = d === 'es' ? 'Español' : 'K’iche’';
-  $('destino').textContent = d === 'es' ? 'K’iche’' : 'Español';
-  texto.placeholder = d === 'es' ? 'Escribe en español' : 'Escribe en k’iche’';
+  $('origen').textContent = d === 'es' ? 'Español' : 'Kꞌicheꞌ';
+  $('destino').textContent = d === 'es' ? 'Kꞌicheꞌ' : 'Español';
+  texto.placeholder = d === 'es' ? 'Escribe en español' : 'Escribe en kꞌicheꞌ';
   $('teclas').hidden = d === 'es';
   $('cambiar').classList.toggle('giro', d === 'ki');
 }
@@ -218,8 +219,8 @@ $('cambiar').addEventListener('click', () => {              // si hay resultado,
   const t = texto.value.trim(), r = t && listo && Buscador.buscar(t, dir)?.directas[0];
   ir(r ? (dir === 'es' ? r.k : r.e).split(' / ')[0].toLowerCase() : t, dir === 'es' ? 'ki' : 'es');
 });
-$('teclas').append(...['’', 'b’', 'ch’', 'k’', 'q’', 't’', 'tz’'].map(c =>
-  el('button', { type: 'button', 'aria-label': c === '’' ? 'Cierre glotal' : c, onpointerdown: e => e.preventDefault(), onclick: () => {
+$('teclas').append(...['ꞌ', 'bꞌ', 'chꞌ', 'kꞌ', 'qꞌ', 'tꞌ', 'tzꞌ'].map(c =>
+  el('button', { type: 'button', 'aria-label': c === 'ꞌ' ? 'Cierre glotal' : c, onpointerdown: e => e.preventDefault(), onclick: () => {
     texto.setRangeText(c, texto.selectionStart, texto.selectionEnd, 'end'); texto.focus(); alEscribir(); } }, c)));
 addEventListener('hashchange', () => { if (hoja.open) hoja.close(); pintar(); scrollTo(0, 0); });
 

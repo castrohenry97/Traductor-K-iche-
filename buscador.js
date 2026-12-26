@@ -1,13 +1,13 @@
 'use strict';
 /* Búsqueda en el diccionario. No toca la página, así se puede probar con Node.
-   Entrada: e español · k k’iche’ · c categoría · m morfemas [parte, tipo, significado]
-            x ejemplos [k’iche’, español] · f fuente · r motivo de revisión */
+   Entrada: e español · k kꞌicheꞌ · c categoría · m morfemas [parte, tipo, significado]
+            x ejemplos [kꞌicheꞌ, español] · f fuente · r motivo de revisión */
 const Buscador = (() => {
-  const APOSTROFOS = /['’ʼʻ‘`´ꞌ]/g;
-  const uno = s => s.toLowerCase().replace(APOSTROFOS, '’').replace(/(\p{L})\((ik|o|u)\)/gu, '$1$2').replace(/[^\p{L}\p{N}’ -]/gu, ' ').replace(/\s+/g, ' ').trim();
+  const APOSTROFOS = /['’ʼʻ‘`´ꞌꞋ]/g;
+  const uno = s => s.toLowerCase().replace(APOSTROFOS, 'ꞌ').replace(/(\p{L})\((ik|o|u)\)/gu, '$1$2').replace(/[^\p{L}\p{N}ꞌ -]/gu, ' ').replace(/\s+/g, ' ').trim();
   const sinTildes = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const conGlotal = s => sinTildes(uno(s));                 // conserva glotales, ignora tildes y diéresis
-  const flex = s => conGlotal(s).replace(/’/g, '');         // ignora todo
+  const flex = s => conGlotal(s).replace(/ꞌ/g, '');         // ignora todo
   const VACIAS = new Set('el la los las un una unos unas de del al en y o que se a su mi tu es por con'.split(' '));
 
   let datos = [], frases = [];
@@ -110,12 +110,12 @@ const Buscador = (() => {
       !o.ki.some(t => a.some(u => u.g === t.g)) && !o.es.some(t => d.es.some(u => u.f === t.f)));
   }
 
-  /* Orden alfabético del k’iche’: las consonantes compuestas cuentan como una letra */
-  const LETRAS = ['a','b’','ch','ch’','e','i','j','k','k’','l','m','n','o','p','q','q’','r','s','t','t’','tz','tz’','u','w','x','y','’'];
-  const conCierre = s => /(^|[^bkqtzh])’/.test(conGlotal(s)) || /(^|[^c])h’|(^|[^t])z’/.test(conGlotal(s));
+  /* Orden alfabético del kꞌicheꞌ: las consonantes compuestas cuentan como una letra */
+  const LETRAS = ['a','bꞌ','ch','chꞌ','e','i','j','k','kꞌ','l','m','n','o','p','q','qꞌ','r','s','t','tꞌ','tz','tzꞌ','u','w','x','y','ꞌ'];
+  const conCierre = s => /(^|[^bkqtzh])ꞌ/.test(conGlotal(s)) || /(^|[^c])hꞌ|(^|[^t])zꞌ/.test(conGlotal(s));
   const inicial = (d, dir) => {
     if (dir === 'es') return flex(d.e)[0];
-    const s = conGlotal(d.k).replace(/^[-’ ]+/, '');
+    const s = conGlotal(d.k).replace(/^[-ꞌ ]+/, '');
     return LETRAS.filter(l => s.startsWith(l)).sort((a, b) => b.length - a.length)[0];
   };
   function abecedario(dir) {
@@ -123,7 +123,7 @@ const Buscador = (() => {
     const col = new Intl.Collator('es');
     datos.filter(d => !d.frase).forEach(d => { const l = inicial(d, dir); if (l && /\p{L}/u.test(l)) (m.get(l) || m.set(l, []).get(l)).push(d); });
     // El cierre glotal también es letra. No se escribe al inicio, así que reúne las palabras que lo llevan dentro o al final
-    if (dir === 'ki') m.set('’', datos.filter(d => !d.frase && conCierre(d.k)));
+    if (dir === 'ki') m.set('ꞌ', datos.filter(d => !d.frase && conCierre(d.k)));
     m.forEach(v => v.sort((a, b) => dir === 'es' ? col.compare(a.e, b.e) : col.compare(a.k, b.k)));
     return [...m].sort((a, b) => dir === 'es' ? a[0].localeCompare(b[0]) : LETRAS.indexOf(a[0]) - LETRAS.indexOf(b[0]));
   }

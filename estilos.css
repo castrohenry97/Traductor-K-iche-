@@ -9,9 +9,11 @@
  --bg:#1d1e21;--s1:#2a2b2f;--s2:#25262a;--s3:#333438;--float:#2c2d31;--ink:#e3e3e3;--mut:#c4c7c5;--line:#3d3e42;--out:#5f6166;
  --acc:#a8c7fa;--onacc:#062e6f;--pc:#0842a0;--onpc:#d3e3fd;--warn:#ffb870;--warnc:#4a2a00;--edge:rgba(255,255,255,.08);
  --sh:0 1px 3px rgba(0,0,0,.6),0 4px 14px rgba(0,0,0,.45);--shn:0 6px 22px rgba(0,0,0,.6);--toque:rgba(6,46,111,.16)}
+/* La glotal es una letra (saltillo, U+A78C); Google Sans Flex no la trae, así que va aparte con el mismo trazo */
+@font-face{font-family:Glotal;src:url(fuentes/glotal.woff2) format("woff2");font-weight:100 1000;unicode-range:U+A78B-A78C;font-display:block}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Google Sans Flex","Google Sans",Roboto,system-ui,sans-serif;letter-spacing:.005em;overflow-x:clip;padding-bottom:var(--navh);-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Google Sans Flex",Glotal,"Google Sans",Roboto,system-ui,sans-serif;letter-spacing:.005em;overflow-x:clip;padding-bottom:var(--navh);-webkit-tap-highlight-color:transparent}
 h1,h2,h3,p{margin:0}
 button,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 button{min-height:44px;border-radius:999px;border:1px solid var(--out);background:transparent;padding:0 18px;font-weight:500;cursor:pointer}
