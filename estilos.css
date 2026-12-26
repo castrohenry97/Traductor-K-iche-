@@ -31,7 +31,6 @@ svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:
 /* buscador */
 .cuerpo{max-width:680px;margin:0 auto;padding:4px 12px 0}
 .campo{background:var(--s1);border-radius:32px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;padding:8px 8px 8px 0}
-.campo:focus-within{outline:2px solid var(--acc)}
 #texto{grid-column:1;border:0;outline:0;background:none;resize:none;overflow:hidden;padding:14px 8px 18px 22px;font-size:30px;line-height:1.25;letter-spacing:-.01em;min-height:92px;field-sizing:content;width:100%}
 #texto::placeholder{color:var(--mut);opacity:.75}
 #borrar{margin:4px 4px 0 0}

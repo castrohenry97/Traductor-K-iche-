@@ -1,4 +1,4 @@
-# Traductor Kꞌicheꞌ (PWA, versión 2.4.0)
+# Traductor Kꞌicheꞌ (PWA, versión 2.4.1)
 
 ## Probarla en tu computadora
 Abre una terminal en esta carpeta, ejecuta `python -m http.server 8000` y entra a http://localhost:8000.
