@@ -99,7 +99,7 @@ function detalle(d) {
 }
 function abrirHoja(titulo, ...h) {
   $('atras').hidden = pila.length < 2;
-  $('hojaTitulo').textContent = titulo; $('hojaCuerpo').replaceChildren(...h);
+  $('hojaTitulo').textContent = titulo; $('hojaCuerpo').replaceChildren(...h.filter(Boolean));
   if (!hoja.open) hoja.showModal();
   hoja.scrollTop = 0;
 }
@@ -203,14 +203,16 @@ $('menu').addEventListener('click', function menu() {
   const n = guardadas.length;
   const acceso = el('button', { cls: 'fila', onclick: () => { hoja.close(); location.hash = '#guardadas'; } }, el('div', { cls: 'ic' }, icono('guardar')),
     el('div', {}, el('b', { cls: 'menor' }, 'Guardadas'), el('small', {}, n === 1 ? '1 palabra' : n + ' palabras')), icono('ir', 'chev'));
-  const historial = recientes.length ? [grupo(recientes.map(r => el('button', { cls: 'fila', onclick: () => { hoja.close(); location.hash = '#buscar'; ir(r.t, r.d); } },
+  const historial = recientes.length ? plegable(`Historial (${recientes.length})`, leer('historial', false) === true, el('div', { cls: 'dentro' }, grupo(recientes.map(r => el('button', { cls: 'fila', onclick: () => { hoja.close(); location.hash = '#buscar'; ir(r.t, r.d); } },
       el('div', { cls: 'ic' }, icono('reloj')), el('div', {}, el('b', { cls: 'menor' }, r.t), el('small', {}, r.d === 'es' ? 'Español a kꞌicheꞌ' : 'Kꞌicheꞌ a español')), icono('ir', 'chev')))),
-    el('button', { cls: 'mas', onclick: () => { recientes = []; guardar('recientes', recientes); menu(); } }, 'Borrar historial')]
-    : [el('p', { cls: 'lead' }, 'Aquí aparecerán las palabras que busques.')];
-  abrirHoja('Tu actividad', grupo([acceso, conAct && filaActualizar()].filter(Boolean)), tit('Historial'), ...historial, tit('Apariencia'), seg, tit('Diccionario'),
+    el('button', { cls: 'mas', onclick: () => { recientes = []; guardar('recientes', recientes); menu(); } }, 'Borrar historial')))
+    : plegable('Historial', leer('historial', false) === true, el('p', {}, 'Aquí aparecerán las palabras que busques.'));
+  historial.addEventListener('toggle', () => guardar('historial', historial.open));   // queda como la persona lo dejó
+  abrirHoja('Tu actividad', grupo([acceso]), historial, tit('Apariencia'), seg, tit('Diccionario'),
     grupo([['Contenido', `${total.toLocaleString('es-GT')} entradas, disponibles sin conexión una vez instalada la app`],
       ['Alcance', 'Herramienta de estudio. No reemplaza a un hablante ni a las fuentes de la ALMG']].map(([a, b]) =>
-      el('div', { cls: 'fila' }, el('div', {}, el('b', { cls: 'menor' }, a), el('small', {}, b))))));
+      el('div', { cls: 'fila' }, el('div', {}, el('b', { cls: 'menor' }, a), el('small', {}, b))))),
+    conAct && tit('Actualizaciones'), conAct && grupo([filaActualizar()]));
 });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', ponerTema);
 new MutationObserver(ponerTema).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
